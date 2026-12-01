@@ -101,7 +101,20 @@ private fun OrderCard(o: Order, onEdit: (Order) -> Unit, onCancel: (Order) -> Un
         Column(Modifier.padding(16.dp)) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically) {
-                Text(o.kode, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text(o.kode, fontWeight = FontWeight.ExtraBold, fontSize = 15.sp)
+                    val isPo = o.isPreorder
+                    Text(
+                        if (isPo) "Pre-Order" else "Reguler",
+                        color = if (isPo) Color(0xFF7A5200) else Color(0xFF0B5E4D),
+                        fontSize = 11.sp,
+                        fontWeight = FontWeight.Bold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .background(if (isPo) Color(0xFFFFF1CC) else Color(0xFFE3F4EC))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    )
+                }
                 StatusChip(o.status, bg, fg)
             }
             Text("${o.tanggal} · ${o.jumlah} x ${o.produkNama}", color = Muted, fontSize = 12.sp,

@@ -128,17 +128,22 @@ object Repo {
         terjual = optInt("terjual")
     )
 
-    private fun JSONObject.toOrder() = Order(
-        id = getLong("id"),
-        kode = str("kode"),
-        tanggal = str("tanggal"),
-        status = str("status"),
-        productId = optLong("product_id"),   // 0 jika produk sudah dihapus admin
-        produkNama = str("produk_nama"),
-        jumlah = optInt("jumlah"),
-        alamat = str("alamat"),
-        total = optInt("total")
-    )
+    private fun JSONObject.toOrder(): Order {
+        val poObj = optJSONObject("preorder_order")
+        return Order(
+            id = getLong("id"),
+            kode = str("kode"),
+            tanggal = str("tanggal"),
+            status = str("status"),
+            isPreorder = optBoolean("is_preorder", false),
+            productId = optLong("product_id"),   // 0 jika produk sudah dihapus admin
+            produkNama = str("produk_nama"),
+            jumlah = optInt("jumlah"),
+            alamat = str("alamat"),
+            total = optInt("total"),
+            preorderOrder = poObj?.toOrder()
+        )
+    }
 
     // ---------- USER ----------
 
@@ -230,19 +235,20 @@ object Repo {
         r.error?.let { loadError = it }
     }
 
-    /** Total dihitung server. Error stok: "Stok tidak cukup". */
-    suspend fun createOrder(p: Product, jumlah: Int, alamat: String): String? {
+    /** Total dihitung server. Mengembalikan Pair(Order?, String?). */
+    suspend fun createOrder(p: Product, jumlah: Int, alamat: String): Pair<Order?, String?> {
         val r = attempt {
-            Api.call(
+            val resText = Api.call(
                 "POST", "orders",
                 JSONObject().put("product_id", p.id).put("jumlah", jumlah).put("alamat", alamat)
             )
+            JSONObject(resText).toOrder()
         }
-        if (r.error != null) return r.error
+        if (r.error != null) return null to r.error
 
         loadProducts()   // stok di katalog ikut berubah
         loadOrders()
-        return null
+        return r.data to null
     }
 
     suspend fun updateAlamat(orderId: Long, alamat: String): String? {

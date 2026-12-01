@@ -24,8 +24,10 @@ data class Product(
 
 data class Order(
     val id: Long, val kode: String, val tanggal: String, val status: String,
+    val isPreorder: Boolean = false,
     val productId: Long, val produkNama: String, val jumlah: Int,
-    val alamat: String, val total: Int
+    val alamat: String, val total: Int,
+    val preorderOrder: Order? = null
 )
 
 fun rupiah(v: Int): String = "Rp " + "%,d".format(v).replace(',', '.')

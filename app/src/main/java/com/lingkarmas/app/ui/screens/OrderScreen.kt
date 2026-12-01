@@ -38,7 +38,7 @@ fun OrderScreen(productId: Long, onBack: () -> Unit, onDone: () -> Unit) {
     var sending by remember { mutableStateOf(false) }
     var qty by remember { mutableIntStateOf(1) }
     var alamat by remember { mutableStateOf("") }
-    var showOk by remember { mutableStateOf(false) }
+    var createdOrderResult by remember { mutableStateOf<Order?>(null) }
     var alamatErr by remember { mutableStateOf<String?>(null) }
 
     Column(Modifier.fillMaxSize()) {
@@ -118,18 +118,51 @@ fun OrderScreen(productId: Long, onBack: () -> Unit, onDone: () -> Unit) {
                     alamatErr = null
                     sending = true
                     scope.launch {
-                        val err = Repo.createOrder(p, qty, alamat.trim())
+                        val (createdOrder, err) = Repo.createOrder(p, qty, alamat.trim())
                         sending = false
-                        if (err == null) showOk = true else alamatErr = err
+                        if (err == null && createdOrder != null) {
+                            createdOrderResult = createdOrder
+                        } else {
+                            alamatErr = err ?: "Terjadi kesalahan"
+                        }
                     }
                 }
             }
         }
     }
-    if (showOk) AlertDialog(
-        onDismissRequest = {}, shape = RoundedCornerShape(24.dp),
-        title = { Text("Pre-Order Berhasil", fontWeight = FontWeight.ExtraBold) },
-        text = { Text("Pre-order-mu sudah dikirim dan menunggu konfirmasi admin.") },
-        confirmButton = { TextButton(onClick = { showOk = false; onDone() }) { Text("Lihat Riwayat") } }
-    )
+    createdOrderResult?.let { o ->
+        val po = o.preorderOrder
+        if (po != null) {
+            AlertDialog(
+                onDismissRequest = {}, shape = RoundedCornerShape(24.dp),
+                title = { Text("Pesanan Dipecah", fontWeight = FontWeight.ExtraBold) },
+                text = {
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Text("Jumlah pesanan melebihi stok tersedia. Pesanan otomatis dipecah menjadi 2:")
+                        Spacer(Modifier.height(4.dp))
+                        Text("1. Pesanan Reguler\n• Kode: ${o.kode}\n• Jumlah: ${o.jumlah} unit\n• Produk: ${o.produkNama}", fontWeight = FontWeight.Medium)
+                        Spacer(Modifier.height(4.dp))
+                        Text("2. Pesanan Pre-Order\n• Kode: ${po.kode}\n• Jumlah: ${po.jumlah} unit\n• Produk: ${po.produkNama}", fontWeight = FontWeight.Medium)
+                    }
+                },
+                confirmButton = {
+                    TextButton(onClick = { createdOrderResult = null; onDone() }) {
+                        Text("Lihat Riwayat", fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
+        } else {
+            val isPo = o.isPreorder
+            AlertDialog(
+                onDismissRequest = {}, shape = RoundedCornerShape(24.dp),
+                title = { Text(if (isPo) "Pre-Order Berhasil" else "Pesanan Berhasil", fontWeight = FontWeight.ExtraBold) },
+                text = { Text(if (isPo) "Pre-order-mu sudah dikirim dan menunggu konfirmasi admin." else "Pesanan reguler-mu sudah dikirim dan menunggu konfirmasi admin.") },
+                confirmButton = {
+                    TextButton(onClick = { createdOrderResult = null; onDone() }) {
+                        Text("Lihat Riwayat", fontWeight = FontWeight.Bold)
+                    }
+                }
+            )
+        }
+    }
 }
